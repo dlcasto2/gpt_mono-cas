@@ -8,6 +8,7 @@ on:
       - "*.lua"
       - "*.tns"
       - "tests/**"
+      - "assets/source/**"
       - "docs/**"
       - "README.md"
       - ".github/workflows/build.yml"
