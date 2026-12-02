@@ -1,0 +1,104 @@
+name: GPT-MONO Releases
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to publish (for example v2.6.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gpt-mono-release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Package and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Validate tag
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v?[0-9]+\.[0-9]+(\.[0-9]+)?([.-][A-Za-z0-9.-]+)?$ ]]; then
+            echo "::error::Tag '$RELEASE_TAG' is not a supported version tag (expected vX.Y or vX.Y.Z)."
+            exit 1
+          fi
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Package source and calculator files
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+
+          # Refuse to publish a documentation-only archive as a calculator release.
+          mapfile -d '' APP_LUA < <(find . -type f -name 'GPT-MONO*.lua' -not -path './.git/*' -not -path './dist/*' -print0 | sort -z)
+          mapfile -d '' TNS_FILES < <(find . -type f -name '*.tns' -not -path './.git/*' -not -path './dist/*' -print0 | sort -z)
+          if (( ${#APP_LUA[@]} == 0 && ${#TNS_FILES[@]} == 0 )); then
+            echo "::error::No GPT-MONO application Lua source or TI-Nspire .tns document is committed. Add the application files before publishing a release."
+            exit 1
+          fi
+
+          git archive --format=zip --prefix="GPT-MONO-CAS-${RELEASE_VERSION}/" --output="dist/GPT-MONO-CAS-${RELEASE_VERSION}-source.zip" "$RELEASE_TAG"
+
+          for file in "${APP_LUA[@]}"; do
+            cp "$file" "dist/$(basename "$file")"
+          done
+          for file in "${TNS_FILES[@]}"; do
+            cp "$file" "dist/$(basename "$file")"
+          done
+
+          {
+            echo "GPT-MONO CAS ${RELEASE_TAG}"
+            echo
+            echo "Source archive: GPT-MONO-CAS-${RELEASE_VERSION}-source.zip"
+            if (( ${#TNS_FILES[@]} > 0 )); then
+              echo "TI-Nspire documents included: ${#TNS_FILES[@]}"
+            else
+              echo "WARNING: No .tns document is attached. This release contains application source only."
+            fi
+            if (( ${#APP_LUA[@]} > 0 )); then
+              echo "Standalone GPT-MONO Lua files included: ${#APP_LUA[@]}"
+            fi
+            echo
+            echo "Target: original monochrome TI-Nspire CAS Clickpad."
+            echo "The original handheld must be used to verify real-device compatibility."
+          } > dist/RELEASE-CONTENTS.txt
+
+          sha256sum dist/GPT-MONO-CAS-${RELEASE_VERSION}-source.zip dist/*.lua dist/*.tns dist/RELEASE-CONTENTS.txt 2>/dev/null > dist/SHA256SUMS.txt || {
+            # Rebuild the checksum list without optional globs when no standalone files exist.
+            find dist -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > dist/SHA256SUMS.txt
+          }
+
+          echo "Release assets:"
+          ls -lh dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: GPT-MONO CAS ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: dist/*
