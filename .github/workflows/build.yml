@@ -74,9 +74,9 @@ jobs:
           data = path.read_bytes()
           if len(data) < 64:
               raise SystemExit(f"{path}: file is unexpectedly short")
-          if not (data.startswith(b"*TIMLP") or data.startswith(b"PK\\x03\\x04")):
+          if not (data.startswith(b"*TIMLP") or data.startswith(b"PK\x03\x04")):
               raise SystemExit(f"{path}: unrecognized TI-Nspire/ZIP container signature")
-          if b"TIPD" not in data[-64:] and b"PK\\x05\\x06" not in data[-64:]:
+          if b"TIPD" not in data[-64:] and b"PK\x05\x06" not in data[-64:]:
               raise SystemExit(f"{path}: missing TI-Nspire/ZIP end-of-directory marker")
           print(f"OK: {path} ({len(data)} bytes)")
           PY
