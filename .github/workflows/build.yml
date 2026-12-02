@@ -1,0 +1,146 @@
+name: GPT-MONO Build
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "*.lua"
+      - "*.tns"
+      - "tests/**"
+      - "docs/**"
+      - "README.md"
+      - ".github/workflows/build.yml"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpt-mono-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Validate, test and package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends lua5.1
+
+      - name: Detect application source
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f GPT-MONO-2.6.lua ]]; then
+            echo "app_source=true" >> "$GITHUB_OUTPUT"
+            echo "GPT-MONO 2.6 source found."
+          else
+            echo "app_source=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::GPT-MONO-2.6.lua is not committed yet. Application syntax checks and runtime tests will be skipped."
+          fi
+
+      - name: Check Lua syntax
+        if: steps.detect.outputs.app_source == 'true'
+        run: luac5.1 -p GPT-MONO-2.6.lua tests/test_gpt_mono26.lua
+
+      - name: Run GPT-MONO regression tests
+        if: steps.detect.outputs.app_source == 'true'
+        run: lua5.1 tests/test_gpt_mono26.lua
+
+      - name: Validate TI-Nspire document containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=( *.tns )
+          if (( ${#files[@]} == 0 )); then
+            echo "No .tns documents are committed; skipping handheld package checks."
+            exit 0
+          fi
+          for file in "${files[@]}"; do
+            python3 - "$file" <<'PY'
+          import pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          data = path.read_bytes()
+          if len(data) < 64:
+              raise SystemExit(f"{path}: file is unexpectedly short")
+          if not (data.startswith(b"*TIMLP") or data.startswith(b"PK\\x03\\x04")):
+              raise SystemExit(f"{path}: unrecognized TI-Nspire/ZIP container signature")
+          if b"TIPD" not in data[-64:] and b"PK\\x05\\x06" not in data[-64:]:
+              raise SystemExit(f"{path}: missing TI-Nspire/ZIP end-of-directory marker")
+          print(f"OK: {path} ({len(data)} bytes)")
+          PY
+          done
+
+      - name: Prepare build package
+        shell: bash
+        env:
+          APP_SOURCE: ${{ steps.detect.outputs.app_source }}
+        run: |
+          set -euo pipefail
+          mkdir -p build-output/package
+          cp README.md build-output/package/
+          cp -R docs tests build-output/package/
+          shopt -s nullglob
+          lua_files=( GPT-MONO*.lua )
+          tns_files=( *.tns )
+          if (( ${#lua_files[@]} > 0 )); then
+            cp "${lua_files[@]}" build-output/package/
+          fi
+          if (( ${#tns_files[@]} > 0 )); then
+            cp "${tns_files[@]}" build-output/package/
+          fi
+          {
+            echo "GPT-MONO CI build"
+            echo "Commit: $GITHUB_SHA"
+            echo "Lua application source present: $APP_SOURCE"
+            if [[ "$APP_SOURCE" == true ]]; then
+              echo "Lua syntax: passed"
+              echo "Regression tests: passed"
+            else
+              echo "Lua syntax: skipped (application source not committed)"
+              echo "Regression tests: skipped (application source not committed)"
+            fi
+            echo "TI-Nspire documents: ${#tns_files[@]}"
+          } > build-output/BUILD-STATUS.txt
+          cd build-output/package
+          zip -qr ../GPT-MONO-CAS-build.zip .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GPT-MONO-CAS-build-${{ github.sha }}
+          path: |
+            build-output/GPT-MONO-CAS-build.zip
+            build-output/BUILD-STATUS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Write build summary
+        if: always()
+        env:
+          APP_SOURCE: ${{ steps.detect.outputs.app_source }}
+        run: |
+          {
+            echo "## GPT-MONO Build"
+            echo
+            if [[ "$APP_SOURCE" == true ]]; then
+              echo "- Lua source: checked"
+              echo "- Regression tests: run"
+            else
+              echo "- Lua source: **not committed**"
+              echo "- Application tests: **skipped** until GPT-MONO-2.6.lua is added to the repository"
+            fi
+            echo "- Build package: uploaded as a workflow artifact"
+            echo "- Physical Clickpad validation: not performed by CI"
+          } >> "$GITHUB_STEP_SUMMARY"
