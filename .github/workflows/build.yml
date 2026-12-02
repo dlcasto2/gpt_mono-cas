@@ -36,6 +36,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends lua5.1
 
+      - name: Restore compressed GPT-MONO source
+        shell: bash
+        run: |
+          set -euo pipefail
+          parts=( assets/source/GPT-MONO-2.6.lua.gz.b64.part0 assets/source/GPT-MONO-2.6.lua.gz.b64.part1 )
+          if [[ -f "${parts[0]}" && -f "${parts[1]}" ]]; then
+            cat "${parts[@]}" | base64 --decode | gzip --decompress --stdout > GPT-MONO-2.6.lua
+            echo "Restored GPT-MONO-2.6.lua from the committed compressed source parts."
+          fi
       - name: Detect application source
         id: detect
         shell: bash
