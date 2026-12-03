@@ -13,7 +13,14 @@ source = gzip.decompress(base64.b64decode(
 anchor = "local function sendMessage()"
 if source.count(anchor) != 1:
     raise SystemExit("Unexpected upstream source layout")
-source = source.replace(anchor, generate(root) + "\n" + (root / "upgrades/engine27.lua").read_text() + "\n" + anchor)
+template = root / "preview/note-template.tns"
+template_source = "local noteTemplate = nil"
+if template.exists():
+    data = template.read_bytes()
+    if not 64 <= len(data) <= 128 * 1024:
+        raise SystemExit("Invalid notes template size")
+    template_source = 'local noteTemplate = "' + ''.join('\\\\%03d' % b for b in data) + '"'
+source = source.replace(anchor, template_source + "\n" + generate(root) + "\n" + (root / "upgrades/engine27.lua").read_text() + "\n" + anchor)
 source = source.replace("GPT-MONO 2.6", "GPT-MONO 2.7 preview")
 out = root / "preview"
 out.mkdir(exist_ok=True)
