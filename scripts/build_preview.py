@@ -19,7 +19,7 @@ if template.exists():
     data = template.read_bytes()
     if not 64 <= len(data) <= 128 * 1024:
         raise SystemExit("Invalid notes template size")
-    template_source = 'local noteTemplate = "' + ''.join('\\\\%03d' % b for b in data) + '"'
+    template_source = 'local noteTemplate = "' + ''.join(chr(92) + ("%03d" % b) for b in data) + '"'
 source = source.replace(anchor, template_source + "\n" + generate(root) + "\n" + (root / "upgrades/engine27.lua").read_text() + "\n" + anchor)
 source = source.replace("GPT-MONO 2.6", "GPT-MONO 2.7 preview")
 out = root / "preview"
