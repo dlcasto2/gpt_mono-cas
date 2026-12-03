@@ -76,10 +76,21 @@ do
         end
         return prev[#b]
     end
+    -- Scan only the relevant initial-letter shard; avoid per-entry tables.
+    local function referenceLookup(topic)
+        local shard=referenceShards[topic:sub(1,1)]
+        if not shard then return nil end
+        for key,category,value in shard:gmatch("([^\t\n]+)\t([^\t\n]+)\t([^\n]+)") do
+            if key==topic then return value end
+            if key>topic then break end
+        end
+    end
     local function lookup(topic,explicit)
         topic=normalized(topic)
         topic=aliases[topic] or topic
         if knowledge[topic] then return knowledge[topic] end
+        local ref=referenceLookup(topic)
+        if ref then return ref end
         if not explicit or #topic<4 or #topic>40 then return nil end
         local best,score,tie=nil,3,false
         for k in pairs(knowledge) do
@@ -132,7 +143,21 @@ do
             return baseRespond(raw)
         end
         if q=="help extra" then
-            return "New: gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; history gravity; save context; restore context; forget context."
+            return "New: gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; reference physics; history gravity; save context; restore context; forget context."
+        end
+        local category=q:match("^reference%s+([a-z]+)$")
+        if category then
+            local keys={}
+            for _,shard in pairs(referenceShards) do
+                for key,group in shard:gmatch("([^\t\n]+)\t([^\t\n]+)\t[^\n]+") do
+                    if group==category then keys[#keys+1]=key end
+                end
+            end
+            table.sort(keys)
+            local result={}
+            for i=1,math.min(#keys,8) do result[i]=keys[i] end
+            if #result==0 then return "Unknown reference category." end
+            return category..": "..table.concat(result,", ")..(#keys>8 and " (first 8)" or "")
         end
         if q=="topics" or q:match("^topics%s+%d+$") then
             local keys={}
