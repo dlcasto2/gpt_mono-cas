@@ -116,6 +116,35 @@ do
     local contextKey="gptmono27context"
     respond = function(raw)
         local q=trim(raw):lower()
+        local programName,script=trim(raw):match("^[Cc][Rr][Ee][Aa][Tt][Ee]%s+[Nn][Dd][Ll][Ee][Ss][Ss]%s+([%w_%-]+)%s*:%s*(.+)$")
+        if programName then
+            if #programName>32 or #script>511 then return "Program name or source is too long." end
+            if script:find("[^ -~]") or script:match("^%s*;") or script:match(";%s*;") then return "Invalid program syntax." end
+            local steps=0
+            for instruction in script:gmatch("[^;]+") do
+                instruction=trim(instruction)
+                steps=steps+1
+                local op,arg=instruction:match("^(%a+)%s+(.+)$")
+                if instruction~="show" then
+                    if op=="print" then
+                        if #arg>120 then return "Print text too long." end
+                    elseif op=="set" or op=="add" or op=="sub" or op=="mul" or op=="div" then
+                        local v=tonumber(arg)
+                        if not arg:match("^[+-]?%d+$") or not v or math.abs(v)>1000000 or (op=="div" and v==0) then
+                            return "Invalid integer operand."
+                        end
+                    else return "Unknown instruction. Use set, add, sub, mul, div, print, show." end
+                end
+            end
+            if steps==0 or steps>32 then return "Use 1-32 instructions." end
+            if type(nrequire)~="function" then return "Native program creation needs Ndless." end
+            local ok=pcall(nrequire,"monodocs")
+            if not ok or type(monodocs)~="table" or type(monodocs.create_program)~="function" then return "Install the updated monodocs.luax.tns." end
+            local called,created,err=pcall(monodocs.create_program,programName,script)
+            if not called then return "Native program creation failed." end
+            if not created then return err or "Native program creation failed." end
+            return "Created native program My Documents/"..programName..".tns"
+        end
         local filename=trim(raw):match("^[Cc][Rr][Ee][Aa][Tt][Ee]%s+[Tt][Nn][Ss]%s+(.+)$")
         if filename then
             filename=filename:gsub("%.[Tt][Nn][Ss]$","")
@@ -156,7 +185,7 @@ do
             return baseRespond(raw)
         end
         if q=="help extra" then
-            return "New: create tns NAME; gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; reference physics; history gravity; save context; restore context; forget context."
+            return "New: create ndless NAME: set 5; add 2; show. create tns NAME; gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; reference physics; history gravity; save context; restore context; forget context."
         end
         local category=q:match("^reference%s+([a-z]+)$")
         if category then
