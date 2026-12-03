@@ -5,15 +5,14 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <stdlib.h>
 
 /* Only create named TNS documents directly under My Documents. */
 static int fail(lua_State *L, const char *msg) {
     lua_pushnil(L); lua_pushstring(L,msg); return 2;
 }
-static int create(lua_State *L) {
-    size_t n, size, i;
-    const char *name=luaL_checklstring(L,1,&n);
-    const char *data=luaL_checklstring(L,2,&size);
+static int write_file(lua_State *L, const char *name, size_t n, const char *data, size_t size) {
+    size_t i;
     char path[64];
     struct stat st;
     FILE *f;
@@ -24,8 +23,7 @@ static int create(lua_State *L) {
         if (!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))
             return fail(L,"Use letters, digits, underscore or hyphen.");
     }
-    if(size<64 || size>128*1024 || (memcmp(data,"*TIMLP",6)!=0 && memcmp(data,"PK\003\004",4)!=0))
-        return fail(L,"Invalid TNS template.");
+    if(size<64 || size>128*1024) return fail(L,"Invalid file size.");
     snprintf(path,sizeof(path),"/documents/%s.tns",name);
     if(stat(path,&st)==0) return fail(L,"Document already exists.");
     if(errno!=ENOENT) return fail(L,"Unable to check destination.");
@@ -36,7 +34,48 @@ static int create(lua_State *L) {
     if(!ok) { remove(path); return fail(L,"Write failed; check free storage."); }
     lua_pushboolean(L,1); return 1;
 }
-static const luaL_reg funcs[]={{"create",create},{NULL,NULL}};
+static int create(lua_State *L) {
+    size_t n,size;
+    const char *name=luaL_checklstring(L,1,&n);
+    const char *data=luaL_checklstring(L,2,&size);
+    if(size<64 || (memcmp(data,"*TIMLP",6)!=0 && memcmp(data,"PK\003\004",4)!=0))
+        return fail(L,"Invalid TNS template.");
+    return write_file(L,name,n,data,size);
+}
+static int create_program(lua_State *L) {
+    size_t n,len,size,i,j,slot=0,count=0;
+    const char *name=luaL_checklstring(L,1,&n);
+    const char *script=luaL_checklstring(L,2,&len);
+    const char marker[]="MONOPROG_SLOT_V1";
+    unsigned char *data;
+    FILE *f;
+    long end;
+    int result;
+    if(!len || len>511) return fail(L,"Program must contain 1-511 characters.");
+    for(i=0;i<len;i++) if((unsigned char)script[i]<32 || (unsigned char)script[i]>126)
+        return fail(L,"Program must use printable ASCII.");
+    f=fopen("/documents/MonoProgramTemplate.tns","rb");
+    if(!f) return fail(L,"Install MonoProgramTemplate.tns in My Documents.");
+    if(fseek(f,0,SEEK_END)!=0 || (end=ftell(f))<528 || end>128*1024 || fseek(f,0,SEEK_SET)!=0) {
+        fclose(f); return fail(L,"Invalid native template size.");
+    }
+    size=(size_t)end; data=malloc(size);
+    if(!data) { fclose(f); return fail(L,"Not enough RAM."); }
+    i=fread(data,1,size,f);
+    fclose(f);
+    if(i!=size) { free(data); return fail(L,"Cannot read native template."); }
+    for(i=0;i<=size-528;i++) {
+        if(memcmp(data+i,marker,16)!=0) continue;
+        for(j=16;j<528 && data[i+j]==0;j++);
+        if(j==528) { slot=i; count++; }
+    }
+    if(count!=1) { free(data); return fail(L,"Invalid or compressed native template."); }
+    memcpy(data+slot+16,script,len);
+    result=write_file(L,name,n,(const char *)data,size);
+    free(data);
+    return result;
+}
+static const luaL_reg funcs[]={{"create",create},{"create_program",create_program},{NULL,NULL}};
 int main(void) {
     lua_State *L=nl_lua_getstate();
     if(!L) return 0;
