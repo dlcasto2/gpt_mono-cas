@@ -51,25 +51,19 @@ jobs:
             cat "${tns_parts[@]}" | base64 --decode | gzip --decompress --stdout > GPT-MONO-2.6.tns
             echo "Restored GPT-MONO-2.6.tns from the committed compressed document parts."
           fi
-      - name: Detect application source
+      - name: Require restored application and document
         id: detect
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -f GPT-MONO-2.6.lua ]]; then
-            echo "app_source=true" >> "$GITHUB_OUTPUT"
-            echo "GPT-MONO 2.6 source found."
-          else
-            echo "app_source=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::GPT-MONO-2.6.lua is not committed yet. Application syntax checks and runtime tests will be skipped."
-          fi
+          test -s GPT-MONO-2.6.lua
+          test -s GPT-MONO-2.6.tns
+          echo "app_source=true" >> "$GITHUB_OUTPUT"
 
       - name: Check Lua syntax
-        if: steps.detect.outputs.app_source == 'true'
         run: luac5.1 -p GPT-MONO-2.6.lua tests/test_gpt_mono26.lua
 
       - name: Run GPT-MONO regression tests
-        if: steps.detect.outputs.app_source == 'true'
         run: lua5.1 tests/test_gpt_mono26.lua
 
       - name: Validate TI-Nspire document containers
@@ -79,8 +73,8 @@ jobs:
           shopt -s nullglob
           files=( *.tns )
           if (( ${#files[@]} == 0 )); then
-            echo "No .tns documents are committed; skipping handheld package checks."
-            exit 0
+            echo "::error::No TI-Nspire documents restored."
+            exit 1
           fi
           for file in "${files[@]}"; do
             python3 - "$file" <<'PY'
@@ -129,7 +123,9 @@ jobs:
             echo "TI-Nspire documents: ${#tns_files[@]}"
           } > build-output/BUILD-STATUS.txt
           cd build-output/package
+          sha256sum GPT-MONO-2.6.lua GPT-MONO-2.6.tns > SHA256SUMS.txt
           zip -qr ../GPT-MONO-CAS-build.zip .
+          unzip -t ../GPT-MONO-CAS-build.zip
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
