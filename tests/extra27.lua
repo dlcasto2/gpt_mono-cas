@@ -58,3 +58,15 @@ end}
 has(send('create tns Notes.tns'), 'Created My Documents/Notes.tns', 'mock native export')
 nrequire=nil
 monodocs=nil
+
+has(send('create ndless Demo: set 5; add 2; show'), 'needs Ndless', 'native program fallback')
+has(send('create ndless Demo: div 0'), 'Invalid integer operand', 'native zero division')
+has(send('create ndless Demo: execute anything'), 'Unknown instruction', 'native instruction validation')
+nrequire=function(name) assert(name=='monodocs') end
+monodocs={create_program=function(name,script)
+    assert(name=='Demo' and script=='set 5; add 2; show')
+    return true
+end}
+has(send('create ndless Demo: set 5; add 2; show'), 'Created native program My Documents/Demo.tns', 'native generation mock')
+nrequire=nil
+monodocs=nil
