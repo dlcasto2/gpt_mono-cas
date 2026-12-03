@@ -10,6 +10,8 @@ on:
       - "tests/**"
       - "scripts/**"
       - "upgrades/**"
+      - "knowledge/**"
+      - "native/**"
       - "assets/source/**"
       - "docs/**"
       - "README.md"
@@ -68,6 +70,21 @@ jobs:
       - name: Run GPT-MONO regression tests
         run: lua5.1 tests/test_gpt_mono26.lua
 
+      - name: Build Luna converter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install --yes --no-install-recommends zlib1g-dev build-essential
+          git clone https://github.com/ndless-nspire/Luna.git "$RUNNER_TEMP/luna"
+          git -C "$RUNNER_TEMP/luna" checkout --detach a9924a9a968954eba9adcc161a58ac607f97ce8c
+          make -C "$RUNNER_TEMP/luna"
+
+      - name: Generate notes template
+        run: |
+          mkdir -p preview
+          luac5.1 -p upgrades/note_template.lua
+          "$RUNNER_TEMP/luna/luna" upgrades/note_template.lua preview/note-template.tns
+
       - name: Generate and test 2.7 source preview
         shell: bash
         run: |
@@ -77,15 +94,6 @@ jobs:
           cat tests/extra27.lua >> preview/test.lua
           luac5.1 -p preview/GPT-MONO-2.7.lua preview/test.lua
           lua5.1 preview/test.lua
-
-      - name: Build Luna converter
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get install --yes --no-install-recommends zlib1g-dev build-essential
-          git clone https://github.com/ndless-nspire/Luna.git "$RUNNER_TEMP/luna"
-          git -C "$RUNNER_TEMP/luna" checkout --detach a9924a9a968954eba9adcc161a58ac607f97ce8c
-          make -C "$RUNNER_TEMP/luna"
 
       - name: Generate and validate preview TNS
         shell: bash
