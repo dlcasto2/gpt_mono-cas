@@ -76,3 +76,16 @@ has(send('create ndless Demo: set 5; add 2; show'), 'Created native program My D
 has(send('create ndless Demo: set 0000000005 ; add 2 ; show'), 'Created native program My Documents/Demo.tns', 'spaced and zero-padded operands')
 nrequire=nil
 monodocs=nil
+
+has(send('define atom'), 'nucleus', 'topic context seed')
+has(send('current topic'), 'Current topic: atom', 'topic context')
+has(send('explain that'), 'nucleus', 'topic followup')
+has(send('plan 5+3; multiply 2; subtract 4'), 'Result: 12', 'multi-step plan')
+has(send('plan 5; divide 0'), 'Plan stopped at step 2', 'failed plan')
+has(send('ans+1'), 'Result: 13', 'failed plan retains answer')
+has(send('plan 1; add 1; add 1; add 1; add 1; add 1; add 1'), 'Plan limit', 'bounded plan')
+nrequire=function(name) assert(name=='monodocs') end
+monodocs={knowledge_lookup=function(key) if key=='external sample' then return 'Storage-backed sample.' end end}
+has(send('lookup external sample'), 'Storage-backed sample.', 'disk retrieval integration')
+nrequire=nil
+monodocs=nil
