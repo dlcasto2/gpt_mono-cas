@@ -8,6 +8,8 @@ on:
       - "*.lua"
       - "*.tns"
       - "tests/**"
+      - "scripts/**"
+      - "upgrades/**"
       - "assets/source/**"
       - "docs/**"
       - "README.md"
@@ -65,6 +67,23 @@ jobs:
 
       - name: Run GPT-MONO regression tests
         run: lua5.1 tests/test_gpt_mono26.lua
+
+      - name: Generate and test 2.7 source preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/build_preview.py
+          sed "s/GPT-MONO-2.6.lua/preview\/GPT-MONO-2.7.lua/g" tests/test_gpt_mono26.lua > preview/test.lua
+          cat tests/extra27.lua >> preview/test.lua
+          luac5.1 -p preview/GPT-MONO-2.7.lua preview/test.lua
+          lua5.1 preview/test.lua
+
+      - name: Upload source-only preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: GPT-MONO-2.7-source-preview
+          path: preview/GPT-MONO-2.7.lua
+          if-no-files-found: error
 
       - name: Validate TI-Nspire document containers
         shell: bash
