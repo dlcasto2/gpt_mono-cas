@@ -116,6 +116,25 @@ jobs:
           cd preview
           sha256sum GPT-MONO-2.7.lua GPT-MONO-2.7.tns > SHA256SUMS.txt
 
+      - name: Build offline WordNet knowledge database
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install --yes --no-install-recommends wordnet-base
+          python3 scripts/import_wordnet.py --wordnet /usr/share/wordnet --curated knowledge/reference.tsv --output preview/MonoKnowledge.tns
+          cp /usr/share/doc/wordnet-base/copyright preview/WORDNET-LICENSE.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("preview/MonoKnowledge.tns").read_bytes()
+          assert len(data) == 24576 * 256
+          keys = [data[i:i+80].split(b"\x00",1)[0] for i in range(0,len(data),256)]
+          assert keys == sorted(set(keys))
+          for key in (b"ndless build", b"computer", b"language"):
+              assert key in keys, key
+          PY
+          cd preview
+          sha256sum MonoKnowledge.tns WORDNET-LICENSE.txt >> SHA256SUMS.txt
+
       - name: Upload calculator preview
         uses: actions/upload-artifact@v7
         with:
@@ -124,6 +143,8 @@ jobs:
             preview/GPT-MONO-2.7.lua
             preview/GPT-MONO-2.7.tns
             preview/SHA256SUMS.txt
+            preview/MonoKnowledge.tns
+            preview/WORDNET-LICENSE.txt
           if-no-files-found: error
 
       - name: Validate TI-Nspire document containers
