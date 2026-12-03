@@ -89,3 +89,9 @@ monodocs={knowledge_lookup=function(key) if key=='external sample' then return '
 has(send('lookup external sample'), 'Storage-backed sample.', 'disk retrieval integration')
 nrequire=nil
 monodocs=nil
+
+has(send('lookup ndless build'), 'nspire-gcc', 'Ndless build knowledge')
+has(send('how to create an ndless app'), 'genzehn', 'natural language SDK routing')
+has(send('ndless tutorial'), 'Install a matching Ndless', 'Ndless tutorial')
+has(send('reference ndless 2'), 'page 2/6', 'Ndless reference pagination')
+has(send('lookup ndless luna'), 'does not compile C', 'native vs Lua formats')
