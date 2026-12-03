@@ -75,7 +75,36 @@ static int create_program(lua_State *L) {
     free(data);
     return result;
 }
-static const luaL_reg funcs[]={{"create",create},{"create_program",create_program},{NULL,NULL}};
+/* Fixed-record sorted index, binary search using constant-size buffers. */
+static int knowledge_lookup(lua_State *L) {
+    size_t n;
+    const char *key=luaL_checklstring(L,1,&n);
+    unsigned char record[256];
+    FILE *f;
+    long bytes,lo,hi;
+    if(!n || n>79 || strlen(key)!=n) return fail(L,"Invalid knowledge key.");
+    f=fopen("/documents/MonoKnowledge.tns","rb");
+    if(!f) return fail(L,"Knowledge pack not installed.");
+    if(fseek(f,0,SEEK_END)!=0 || (bytes=ftell(f))<256 || bytes>8*1024*1024 || bytes%256) {
+        fclose(f); return fail(L,"Invalid knowledge pack size.");
+    }
+    lo=0; hi=bytes/256;
+    while(lo<hi) {
+        long mid=lo+(hi-lo)/2;
+        int cmp;
+        if(fseek(f,mid*256,SEEK_SET)!=0 || fread(record,1,256,f)!=256) {
+            fclose(f); return fail(L,"Knowledge read failed.");
+        }
+        if(!memchr(record,0,80) || !memchr(record+80,0,176)) {
+            fclose(f); return fail(L,"Invalid knowledge record.");
+        }
+        cmp=strcmp(key,(const char *)record);
+        if(cmp==0) { fclose(f); lua_pushstring(L,(const char *)record+80); return 1; }
+        if(cmp<0) hi=mid; else lo=mid+1;
+    }
+    fclose(f); lua_pushnil(L); return 1;
+}
+static const luaL_reg funcs[]={{"create",create},{"create_program",create_program},{"knowledge_lookup",knowledge_lookup},{NULL,NULL}};
 int main(void) {
     lua_State *L=nl_lua_getstate();
     if(!L) return 0;
