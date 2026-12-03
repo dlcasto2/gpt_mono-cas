@@ -1,0 +1,63 @@
+# Original concise reference entries, tab-separated.
+astronomy	astronomical unit	An astronomical unit is exactly 149597870700 metres.
+astronomy	light year	A light year is the distance light travels in one Julian year.
+astronomy	orbit	An orbit is a curved path of an object under gravity.
+astronomy	redshift	Redshift means observed wavelengths are longer than emitted wavelengths.
+astronomy	star	A star is a luminous body of plasma held together by gravity.
+astronomy	galaxy	A galaxy contains stars, gas, dust and usually dark matter.
+astronomy	black hole	A black hole has an event horizon beyond which light cannot escape.
+astronomy	eclipse	An eclipse occurs when one body blocks light reaching another or an observer.
+physics	energy	Energy is a conserved physical quantity associated with the capacity to do work.
+physics	temperature	Temperature describes thermal state and determines the direction of heat transfer.
+physics	heat	Heat is energy transferred due to a temperature difference.
+physics	conduction	Conduction transfers thermal energy through interactions within matter.
+physics	convection	Convection transfers heat through bulk movement of fluid.
+physics	radiation	Thermal radiation transfers energy through electromagnetic waves.
+physics	refraction	Refraction is a change in wave direction due to a change in propagation speed.
+physics	diffraction	Diffraction is the spreading of waves around obstacles or through openings.
+physics	amplitude	Amplitude is the maximum displacement from equilibrium for a simple oscillation.
+physics	voltage	Voltage is electric potential difference, measured in volts.
+physics	capacitance	Capacitance is charge stored per unit potential difference.
+physics	inductance	Inductance relates changing current to induced electromotive force.
+chemistry	proton	A proton has positive electric charge and occurs in atomic nuclei.
+chemistry	neutron	A neutron is an electrically neutral particle found in most atomic nuclei.
+chemistry	electron	An electron is a negatively charged elementary particle.
+chemistry	isotope	Isotopes have equal proton counts but different neutron counts.
+chemistry	mole	One mole contains exactly 6.02214076e23 specified entities.
+chemistry	oxidation	Oxidation is loss of electrons or an increase in oxidation state.
+chemistry	reduction	Reduction is gain of electrons or a decrease in oxidation state.
+chemistry	covalent bond	A covalent bond involves shared electron pairs between atoms.
+chemistry	ionic bond	Ionic bonding arises from electrostatic attraction between oppositely charged ions.
+chemistry	equilibrium	Dynamic chemical equilibrium has equal forward and reverse reaction rates.
+biology	protein	A protein consists of amino acid chains folded into functional structures.
+biology	enzyme	An enzyme is a biological catalyst, usually a protein.
+biology	ribosome	A ribosome translates messenger RNA into a polypeptide.
+biology	mitochondrion	A mitochondrion produces much of the ATP used by many eukaryotic cells.
+biology	chloroplast	A chloroplast performs photosynthesis in plants and many algae.
+biology	allele	An allele is a variant of a genetic sequence at a locus.
+biology	mutation	A mutation is a change in genetic sequence.
+biology	evolution	Evolution is change in heritable characteristics of populations across generations.
+biology	homeostasis	Homeostasis maintains internal conditions within functional ranges.
+biology	meiosis	Meiosis reduces chromosome number and produces genetically varied cells.
+computing	bit	A bit represents one binary digit.
+computing	byte	A byte conventionally consists of eight bits.
+computing	compiler	A compiler translates source code into another representation.
+computing	interpreter	An interpreter executes instructions expressed in a programming language.
+computing	cache	A cache keeps copies of data to reduce future access cost.
+computing	stack	A stack is a last-in first-out data structure.
+computing	queue	A queue commonly processes items in first-in first-out order.
+computing	hash function	A hash function maps input data to a fixed-size or bounded output.
+computing	binary search	Binary search repeatedly halves a sorted search interval.
+computing	linked list	A linked list stores elements in nodes connected by references.
+math	limit	A limit describes the value approached by a function or sequence.
+math	slope	Slope is change in vertical coordinate divided by change in horizontal coordinate.
+math	function	A function assigns exactly one output to each input in its domain.
+math	domain	The domain is the set of permitted inputs to a function.
+math	range	The range is the set of outputs actually attained by a function.
+math	identity	An identity is an equality valid for all permitted variable values.
+math	complex number	A complex number has form a+b*i with i*i=-1.
+math	arithmetic sequence	An arithmetic sequence has a constant difference between consecutive terms.
+math	geometric sequence	A geometric sequence has a constant ratio between successive nonzero terms.
+math	permutation	A permutation is an ordered arrangement.
+math	combination	A combination selects items without regard to order.
+math	correlation	Correlation measures association; it does not by itself establish causation.
