@@ -55,6 +55,28 @@ jobs:
           if [[ -f "${tns_parts[0]}" && -f "${tns_parts[1]}" ]]; then
             cat "${tns_parts[@]}" | base64 --decode | gzip --decompress --stdout > GPT-MONO-2.6.tns
           fi
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends lua5.1
+
+      - name: Verify application before release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s GPT-MONO-2.6.lua
+          test -s GPT-MONO-2.6.tns
+          luac5.1 -p GPT-MONO-2.6.lua tests/test_gpt_mono26.lua
+          lua5.1 tests/test_gpt_mono26.lua
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("GPT-MONO-2.6.tns").read_bytes()
+          if len(data) < 64 or not data.startswith((b"*TIMLP", b"PK\x03\x04")):
+              raise SystemExit("Invalid TNS header")
+          if b"TIPD" not in data[-64:] and b"PK\x05\x06" not in data[-64:]:
+              raise SystemExit("Missing TNS directory marker")
+          PY
+
       - name: Package source and calculator files
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
@@ -67,7 +89,7 @@ jobs:
           # Refuse to publish a documentation-only archive as a calculator release.
           mapfile -d '' APP_LUA < <(find . -type f -name 'GPT-MONO*.lua' -not -path './.git/*' -not -path './dist/*' -print0 | sort -z)
           mapfile -d '' TNS_FILES < <(find . -type f -name '*.tns' -not -path './.git/*' -not -path './dist/*' -print0 | sort -z)
-          if (( ${#APP_LUA[@]} == 0 && ${#TNS_FILES[@]} == 0 )); then
+          if (( ${#APP_LUA[@]} == 0 || ${#TNS_FILES[@]} == 0 )); then
             echo "::error::No GPT-MONO application Lua source or TI-Nspire .tns document is committed. Add the application files before publishing a release."
             exit 1
           fi
