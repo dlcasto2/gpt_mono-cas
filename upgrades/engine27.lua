@@ -15,6 +15,82 @@ do
         ["algorithm"] = "An algorithm is a finite sequence of steps for solving a problem.",
         ["derivative"] = "A derivative measures the instantaneous rate of change of a function."
     }
+    knowledge["acceleration"] = "Acceleration is the rate of change of velocity with time."
+    knowledge["velocity"] = "Velocity describes speed and direction."
+    knowledge["momentum"] = "Momentum is mass times velocity: p=m*v."
+    knowledge["work"] = "Mechanical work for constant force is force times displacement in the force direction."
+    knowledge["power"] = "Power is energy transferred per unit time."
+    knowledge["pressure"] = "Pressure is force per unit area."
+    knowledge["frequency"] = "Frequency is cycles per second, measured in hertz."
+    knowledge["wavelength"] = "Wavelength is the distance between corresponding points on successive waves."
+    knowledge["electric current"] = "Electric current is the rate of flow of electric charge."
+    knowledge["resistance"] = "Electrical resistance opposes current and is measured in ohms."
+    knowledge["atom"] = "An atom consists of a nucleus surrounded by electrons."
+    knowledge["molecule"] = "A molecule consists of two or more atoms bonded together."
+    knowledge["element"] = "An element consists of atoms with the same number of protons."
+    knowledge["ion"] = "An ion is an atom or molecule with net electric charge."
+    knowledge["catalyst"] = "A catalyst increases reaction rate without being consumed overall."
+    knowledge["cell"] = "A cell is the basic structural and functional unit of life."
+    knowledge["dna"] = "DNA stores hereditary information using nucleotide sequences."
+    knowledge["rna"] = "RNA helps express genetic information and has other cellular functions."
+    knowledge["mitosis"] = "Mitosis divides a nucleus into two genetically similar nuclei."
+    knowledge["osmosis"] = "Osmosis is movement of water through a selectively permeable membrane."
+    knowledge["ecosystem"] = "An ecosystem includes organisms and their physical environment."
+    knowledge["fraction"] = "A fraction represents a numerator divided by a nonzero denominator."
+    knowledge["percent"] = "A percent represents a quantity per hundred."
+    knowledge["median"] = "The median is the middle value of sorted data, or the mean of the two middle values."
+    knowledge["mode"] = "A mode is a most frequently occurring value."
+    knowledge["variance"] = "Population variance is the mean of squared deviations from the mean."
+    knowledge["standard deviation"] = "Standard deviation is the square root of variance."
+    knowledge["probability"] = "Probability measures likelihood on a scale from zero to one."
+    knowledge["logarithm"] = "A logarithm gives the exponent needed to raise a base to a specified positive value."
+    knowledge["integral"] = "A definite integral represents signed accumulation over an interval."
+    knowledge["matrix"] = "A matrix is a rectangular array of entries."
+    knowledge["determinant"] = "The determinant of a 2x2 matrix [a b; c d] is a*d-b*c."
+    knowledge["vector"] = "A vector can represent magnitude and direction through components."
+    knowledge["prime number"] = "A prime is an integer greater than one with exactly two positive divisors."
+    knowledge["recursion"] = "Recursion solves a problem using smaller instances of itself and a base case."
+    knowledge["variable"] = "A variable is a named value or symbol."
+    knowledge["boolean"] = "A Boolean value is true or false."
+    knowledge["ram"] = "RAM holds working data while programs run; it differs from persistent storage."
+    knowledge["compression"] = "Compression represents data using fewer bits by exploiting structure or redundancy."
+    knowledge["operating system"] = "An operating system manages hardware and provides services to applications."
+    local aliases = { ["dna"] = "dna", ["ohms law"] = "ohm's law",
+        ["pythagoras"] = "pythagorean theorem", ["g"] = "gravity",
+        ["sd"] = "standard deviation", ["prime numbers"] = "prime number" }
+    local function normalized(s)
+        return trim(s:lower():gsub("[?!.,]+$", ""):gsub("%s+", " "))
+    end
+    -- Bounded edit distance, evaluated only for explicit lookup failures.
+    local function distance(a,b)
+        if #a>40 or #b>40 or math.abs(#a-#b)>2 then return 99 end
+        local prev={}
+        for j=0,#b do prev[j]=j end
+        for i=1,#a do
+            local row={[0]=i}
+            for j=1,#b do
+                local cost=(a:sub(i,i)==b:sub(j,j)) and 0 or 1
+                row[j]=math.min(prev[j]+1,row[j-1]+1,prev[j-1]+cost)
+            end
+            prev=row
+        end
+        return prev[#b]
+    end
+    local function lookup(topic,explicit)
+        topic=normalized(topic)
+        topic=aliases[topic] or topic
+        if knowledge[topic] then return knowledge[topic] end
+        if not explicit or #topic<4 or #topic>40 then return nil end
+        local best,score,tie=nil,3,false
+        for k in pairs(knowledge) do
+            local d=distance(topic,k)
+            if d<score then best,score,tie=k,d,false
+            elseif d==score then tie=true end
+        end
+        if best and not tie and score<=1+(#topic>=8 and 1 or 0) then
+            return "Did you mean "..best.."? "..knowledge[best]
+        end
+    end
     local function gcd(a,b)
         a,b=math.abs(a),math.abs(b)
         while b~=0 do a,b=b,a%b end
@@ -28,16 +104,47 @@ do
     respond = function(raw)
         local q=trim(raw):lower()
         if q=="help extra" then
-            return "New: gcd 48 18; lcm 12 18; prime 97; ans*2; lookup gravity; topics; history gravity."
+            return "New: gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; history gravity."
         end
-        if q=="topics" then
+        if q=="topics" or q:match("^topics%s+%d+$") then
             local keys={}
             for k in pairs(knowledge) do keys[#keys+1]=k end
             table.sort(keys)
-            return table.concat(keys,", ")
+            local page=tonumber(q:match("%d+$")) or 1
+            local pages=math.ceil(#keys/8)
+            if page<1 or page>pages then return "Topic pages: 1-"..pages end
+            local result={}
+            for i=(page-1)*8+1,math.min(page*8,#keys) do result[#result+1]=keys[i] end
+            return "Topics "..page.."/"..pages..": "..table.concat(result,", ")
         end
         local topic=q:match("^lookup%s+(.+)$")
-        if topic then return knowledge[topic] or "Topic not indexed. Type topics." end
+        if topic then return lookup(topic,true) or "Topic not indexed. Type topics." end
+        local question=normalized(q)
+        local term=question:match("^what is%s+(.+)$") or question:match("^define%s+(.+)$") or question:match("^explain%s+(.+)$")
+        if term then
+            local answer=lookup(term,false) or lookup(term:gsub("^the%s+",""),false)
+            if answer then return answer end
+        end
+        local factor=q:match("^factor%s+([+-]?%d+)$")
+        if factor then
+            local n=tonumber(factor)
+            if not n or math.abs(n)>1000000 or n==0 then return "Factorization requires a nonzero integer up to 1000000 in magnitude." end
+            local result={}
+            if n<0 then result[1]="-1"; n=-n end
+            local d=2
+            while d*d<=n do
+                while n%d==0 do result[#result+1]=tostring(d); n=n/d end
+                if d==2 then d=3 else d=d+2 end
+            end
+            if n>1 then result[#result+1]=tostring(n) end
+            if #result==0 then result[1]="1" end
+            return "Factors: "..table.concat(result," * ")
+        end
+        local op,value=q:match("^([%a]+)%s+([+-]?%d+%.?%d*)$")
+        local operators={add="+",subtract="-",multiply="*",divide="/"}
+        if op and operators[op] and lastCalculationValue and value then
+            return baseRespond("("..string.format("%.15g",lastCalculationValue)..")"..operators[op].."("..value..")")
+        end
         local needle=q:match("^history%s+(.+)$")
         if needle then
             local found={}
