@@ -175,7 +175,7 @@ do
         local question=normalized(q)
         local term=question:match("^what is%s+(.+)$") or question:match("^define%s+(.+)$") or question:match("^explain%s+(.+)$")
         if term then
-            local answer=lookup(term,false) or lookup(term:gsub("^the%s+",""),false)
+            local answer=lookup(term,false) or lookup(term:gsub("^the%s+",""),false) or lookup(term:gsub("^an?%s+",""),false)
             if answer then return answer end
         end
         local factor=q:match("^factor%s+([+-]?%d+)$")
