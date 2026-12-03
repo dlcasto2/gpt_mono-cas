@@ -64,15 +64,15 @@ do
     -- Bounded edit distance, evaluated only for explicit lookup failures.
     local function distance(a,b)
         if #a>40 or #b>40 or math.abs(#a-#b)>2 then return 99 end
-        local prev={}
+        local prev,row={},{}
         for j=0,#b do prev[j]=j end
         for i=1,#a do
-            local row={[0]=i}
+            row[0]=i
             for j=1,#b do
                 local cost=(a:sub(i,i)==b:sub(j,j)) and 0 or 1
                 row[j]=math.min(prev[j]+1,row[j-1]+1,prev[j-1]+cost)
             end
-            prev=row
+            prev,row=row,prev
         end
         return prev[#b]
     end
@@ -101,10 +101,38 @@ do
         a,b=tonumber(a),tonumber(b)
         if a and b and math.abs(a)<=1000000 and math.abs(b)<=1000000 then return a,b end
     end
+    -- Explicitly saved context; document variables survive reopening after save.
+    local contextKey="gptmono27context"
     respond = function(raw)
         local q=trim(raw):lower()
+        if q=="save context" then
+            local v=lastCalculationValue
+            if type(v)~="number" or v~=v or math.abs(v)==math.huge then
+                return "No finite numeric answer to save."
+            end
+            local ok,result=pcall(var.store,contextKey,string.format("%.17g",v))
+            if not ok or result~=nil then return "Could not save context." end
+            return "Context saved. Save the TI document to keep it."
+        end
+        if q=="restore context" then
+            local ok,v=pcall(var.recall,contextKey)
+            if not ok or (type(v)~="string" and type(v)~="number") then return "No saved numeric context." end
+            v=tonumber(v)
+            if not v or v~=v or math.abs(v)==math.huge then return "No saved numeric context." end
+            lastCalculationValue=v
+            lastProblemAnswer="Result: "..formatNumber(v)
+            lastReason="Restored the explicitly saved numeric answer."
+            return "Context restored: "..formatNumber(v)
+        end
+        if q=="forget context" or q=="forget all" then
+            local ok,result=pcall(var.store,contextKey,"")
+            if not ok or result~=nil then return "Could not erase saved context." end
+            lastCalculationValue=nil
+            if q=="forget context" then return "Saved numeric context erased." end
+            return baseRespond(raw)
+        end
         if q=="help extra" then
-            return "New: gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; history gravity."
+            return "New: gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; history gravity; save context; restore context; forget context."
         end
         if q=="topics" or q:match("^topics%s+%d+$") then
             local keys={}
