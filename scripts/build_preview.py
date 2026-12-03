@@ -3,6 +3,7 @@
 import base64
 import gzip
 from pathlib import Path
+from knowledge_pack import generate
 
 root = Path(__file__).resolve().parents[1]
 prefix = root / "assets/source/GPT-MONO-2.6.lua.gz.b64.part"
@@ -12,7 +13,7 @@ source = gzip.decompress(base64.b64decode(
 anchor = "local function sendMessage()"
 if source.count(anchor) != 1:
     raise SystemExit("Unexpected upstream source layout")
-source = source.replace(anchor, (root / "upgrades/engine27.lua").read_text() + "\n" + anchor)
+source = source.replace(anchor, generate(root) + "\n" + (root / "upgrades/engine27.lua").read_text() + "\n" + anchor)
 source = source.replace("GPT-MONO 2.6", "GPT-MONO 2.7 preview")
 out = root / "preview"
 out.mkdir(exist_ok=True)
