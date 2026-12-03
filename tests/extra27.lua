@@ -46,3 +46,15 @@ has(send('define binary search'), 'halves a sorted search interval', 'reference 
 has(send('reference astronomy'), 'astronomical unit', 'reference category')
 has(send('reference unknown'), 'Unknown reference category', 'unknown category')
 print('Reference shard tests passed.')
+
+has(send('create tns ../escape'), 'character file name', 'reject unsafe filename')
+has(send('create tns Notes'), 'needs Ndless', 'stock Lua fallback')
+nrequire=function(name) assert(name=='monodocs') end
+monodocs={create=function(name, bytes)
+    assert(name=='Notes')
+    assert(#bytes>=64)
+    return true
+end}
+has(send('create tns Notes.tns'), 'Created My Documents/Notes.tns', 'mock native export')
+nrequire=nil
+monodocs=nil
