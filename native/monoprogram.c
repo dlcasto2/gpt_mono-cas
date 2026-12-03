@@ -1,5 +1,9 @@
+#ifdef MONO_HOST_TEST
+unsigned show_msgbox(const char *title,const char *msg);
+#else
 #include <os.h>
 #include <libndls.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
