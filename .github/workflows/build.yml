@@ -79,6 +79,11 @@ jobs:
           git -C "$RUNNER_TEMP/luna" checkout --detach a9924a9a968954eba9adcc161a58ac607f97ce8c
           make -C "$RUNNER_TEMP/luna"
 
+      - name: Test native instruction runner on host
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/test_monoprogram.c -o "$RUNNER_TEMP/test-monoprogram"
+          "$RUNNER_TEMP/test-monoprogram"
+
       - name: Generate notes template
         run: |
           mkdir -p preview
