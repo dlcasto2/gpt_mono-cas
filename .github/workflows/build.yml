@@ -8,6 +8,10 @@ on:
       - "*.lua"
       - "*.tns"
       - "tests/**"
+      - "scripts/**"
+      - "upgrades/**"
+      - "knowledge/**"
+      - "native/**"
       - "assets/source/**"
       - "docs/**"
       - "README.md"
@@ -51,26 +55,76 @@ jobs:
             cat "${tns_parts[@]}" | base64 --decode | gzip --decompress --stdout > GPT-MONO-2.6.tns
             echo "Restored GPT-MONO-2.6.tns from the committed compressed document parts."
           fi
-      - name: Detect application source
+      - name: Require restored application and document
         id: detect
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -f GPT-MONO-2.6.lua ]]; then
-            echo "app_source=true" >> "$GITHUB_OUTPUT"
-            echo "GPT-MONO 2.6 source found."
-          else
-            echo "app_source=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::GPT-MONO-2.6.lua is not committed yet. Application syntax checks and runtime tests will be skipped."
-          fi
+          test -s GPT-MONO-2.6.lua
+          test -s GPT-MONO-2.6.tns
+          echo "app_source=true" >> "$GITHUB_OUTPUT"
 
       - name: Check Lua syntax
-        if: steps.detect.outputs.app_source == 'true'
         run: luac5.1 -p GPT-MONO-2.6.lua tests/test_gpt_mono26.lua
 
       - name: Run GPT-MONO regression tests
-        if: steps.detect.outputs.app_source == 'true'
         run: lua5.1 tests/test_gpt_mono26.lua
+
+      - name: Build Luna converter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install --yes --no-install-recommends zlib1g-dev build-essential
+          git clone https://github.com/ndless-nspire/Luna.git "$RUNNER_TEMP/luna"
+          git -C "$RUNNER_TEMP/luna" checkout --detach a9924a9a968954eba9adcc161a58ac607f97ce8c
+          make -C "$RUNNER_TEMP/luna"
+
+      - name: Test native instruction runner on host
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/test_monoprogram.c -o "$RUNNER_TEMP/test-monoprogram"
+          "$RUNNER_TEMP/test-monoprogram"
+
+      - name: Generate notes template
+        run: |
+          mkdir -p preview
+          luac5.1 -p upgrades/note_template.lua
+          "$RUNNER_TEMP/luna/luna" upgrades/note_template.lua preview/note-template.tns
+
+      - name: Generate and test 2.7 source preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/build_preview.py
+          sed "s/GPT-MONO-2.6.lua/preview\/GPT-MONO-2.7.lua/g" tests/test_gpt_mono26.lua > preview/test.lua
+          cat tests/extra27.lua >> preview/test.lua
+          luac5.1 -p preview/GPT-MONO-2.7.lua preview/test.lua
+          lua5.1 preview/test.lua
+
+      - name: Generate and validate preview TNS
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/luna/luna" preview/GPT-MONO-2.7.lua preview/GPT-MONO-2.7.tns
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("preview/GPT-MONO-2.7.tns").read_bytes()
+          assert 64 <= len(data) <= 512 * 1024, "Unexpected preview size"
+          assert data.startswith((b"*TIMLP", b"PK\x03\x04")), "Invalid TNS signature"
+          assert b"TIPD" in data[-64:] or b"PK\x05\x06" in data[-64:], "Missing end marker"
+          print("Preview TNS size:", len(data), "bytes")
+          PY
+          cd preview
+          sha256sum GPT-MONO-2.7.lua GPT-MONO-2.7.tns > SHA256SUMS.txt
+
+      - name: Upload calculator preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: GPT-MONO-2.7-calculator-preview
+          path: |
+            preview/GPT-MONO-2.7.lua
+            preview/GPT-MONO-2.7.tns
+            preview/SHA256SUMS.txt
+          if-no-files-found: error
 
       - name: Validate TI-Nspire document containers
         shell: bash
@@ -79,8 +133,8 @@ jobs:
           shopt -s nullglob
           files=( *.tns )
           if (( ${#files[@]} == 0 )); then
-            echo "No .tns documents are committed; skipping handheld package checks."
-            exit 0
+            echo "::error::No TI-Nspire documents restored."
+            exit 1
           fi
           for file in "${files[@]}"; do
             python3 - "$file" <<'PY'
@@ -129,7 +183,9 @@ jobs:
             echo "TI-Nspire documents: ${#tns_files[@]}"
           } > build-output/BUILD-STATUS.txt
           cd build-output/package
+          sha256sum GPT-MONO-2.6.lua GPT-MONO-2.6.tns > SHA256SUMS.txt
           zip -qr ../GPT-MONO-CAS-build.zip .
+          unzip -t ../GPT-MONO-CAS-build.zip
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
