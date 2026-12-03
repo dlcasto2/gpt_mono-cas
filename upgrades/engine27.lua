@@ -116,6 +116,19 @@ do
     local contextKey="gptmono27context"
     respond = function(raw)
         local q=trim(raw):lower()
+        local filename=trim(raw):match("^[Cc][Rr][Ee][Aa][Tt][Ee]%s+[Tt][Nn][Ss]%s+(.+)$")
+        if filename then
+            filename=filename:gsub("%.[Tt][Nn][Ss]$","")
+            if #filename>32 or not filename:match("^[%w_%-]+$") then return "Use a 1-32 character file name." end
+            if type(nrequire)~="function" then return "Automatic creation needs Ndless. Use TI Save As for a manual copy." end
+            local ok=pcall(nrequire,"monodocs")
+            if not ok or type(monodocs)~="table" or type(monodocs.create)~="function" then return "Install monodocs.luax.tns first." end
+            if not noteTemplate then return "Document template missing from this build." end
+            local called,created,err=pcall(monodocs.create,filename,noteTemplate)
+            if not called then return "Document creation failed." end
+            if not created then return err or "Document creation failed." end
+            return "Created My Documents/"..filename..".tns. Open it to enter notes."
+        end
         if q=="save context" then
             local v=lastCalculationValue
             if type(v)~="number" or v~=v or math.abs(v)==math.huge then
@@ -143,7 +156,7 @@ do
             return baseRespond(raw)
         end
         if q=="help extra" then
-            return "New: gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; reference physics; history gravity; save context; restore context; forget context."
+            return "New: create tns NAME; gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; reference physics; history gravity; save context; restore context; forget context."
         end
         local category=q:match("^reference%s+([a-z]+)$")
         if category then
