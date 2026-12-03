@@ -39,3 +39,10 @@ has(send('forget all'), 'All saved notes, facts, and rules have been erased', 'f
 loadApp()
 has(send('restore context'), 'No saved numeric context', 'forget all persisted')
 print('Persistent numeric context tests passed.')
+
+has(send('lookup isotope'), 'equal proton counts', 'reference shard lookup')
+has(send('what is a black hole?'), 'event horizon', 'article-aware knowledge question')
+has(send('define binary search'), 'halves a sorted search interval', 'reference natural language')
+has(send('reference astronomy'), 'astronomical unit', 'reference category')
+has(send('reference unknown'), 'Unknown reference category', 'unknown category')
+print('Reference shard tests passed.')
