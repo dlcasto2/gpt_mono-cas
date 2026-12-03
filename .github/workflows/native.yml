@@ -1,0 +1,38 @@
+name: GPT-MONO native tools
+on:
+  pull_request:
+    branches: [main]
+    paths: ["native/**", ".github/workflows/native.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    container: debian:13
+    steps:
+      - name: Install build prerequisites
+        run: |
+          apt-get update
+          apt-get install -y ca-certificates curl git make python3
+      - uses: actions/checkout@v7
+      - name: Install checksum-pinned Ndless SDK
+        run: |
+          curl --fail --location --retry 3 https://github.com/ndless-nspire/Ndless/releases/download/nightly/ndless-sdk_0.615.42304248532.1_amd64.deb -o /tmp/ndless-sdk.deb
+          echo 'd45c628ceccf0bd0a878c019604891caad840d33ab9ac2fb0f5dad5e73948c13  /tmp/ndless-sdk.deb' | sha256sum -c -
+          apt-get install -y /tmp/ndless-sdk.deb
+      - name: Compile native tools
+        run: |
+          make -C native
+          cd native
+          sha256sum monodocs.luax.tns MonoProgramTemplate.tns > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GPT-MONO-native-tools
+          path: |
+            native/monodocs.luax.tns
+            native/MonoProgramTemplate.tns
+            native/SHA256SUMS.txt
+          if-no-files-found: error
