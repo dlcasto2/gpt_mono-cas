@@ -85,12 +85,23 @@ do
             if key>topic then break end
         end
     end
+    local diskReady=false
+    local function diskLookup(topic)
+        if not diskReady and type(nrequire)=="function" then
+            local ok=pcall(nrequire,"monodocs")
+            diskReady=ok and type(monodocs)=="table" and type(monodocs.knowledge_lookup)=="function"
+        end
+        if diskReady then
+            local ok,value=pcall(monodocs.knowledge_lookup,topic)
+            if ok and type(value)=="string" and #value<=175 then return value end
+        end
+    end
+    local activeTopic,activeAnswer
     local function lookup(topic,explicit)
         topic=normalized(topic)
         topic=aliases[topic] or topic
-        if knowledge[topic] then return knowledge[topic] end
-        local ref=referenceLookup(topic)
-        if ref then return ref end
+        local ref=knowledge[topic] or referenceLookup(topic) or diskLookup(topic)
+        if ref then activeTopic,activeAnswer=topic,ref; return ref end
         if not explicit or #topic<4 or #topic>40 then return nil end
         local best,score,tie=nil,3,false
         for k in pairs(knowledge) do
@@ -99,7 +110,8 @@ do
             elseif d==score then tie=true end
         end
         if best and not tie and score<=1+(#topic>=8 and 1 or 0) then
-            return "Did you mean "..best.."? "..knowledge[best]
+            activeTopic,activeAnswer=best,knowledge[best]
+            return "Did you mean "..best.."? "..activeAnswer
         end
     end
     local function gcd(a,b)
@@ -116,6 +128,47 @@ do
     local contextKey="gptmono27context"
     respond = function(raw)
         local q=trim(raw):lower()
+        if q=="current topic" then return activeTopic and ("Current topic: "..activeTopic) or "No current topic." end
+        if q=="explain that" or q=="tell me about it" or q=="repeat that" then
+            return activeAnswer or "Ask a knowledge question first."
+        end
+        if q=="clear" or q=="forget all" then activeTopic,activeAnswer=nil,nil end
+        if q=="help plan" then return "Use plan 5+3; multiply 2; subtract 4. Up to 6 arithmetic steps. Use why to review." end
+        local body=q:match("^plan%s+(.+)$")
+        if body then
+            if body:match("^%s*;") or body:match(";%s*;") or body:match(";%s*$") then return "Invalid plan syntax." end
+            local steps,trace={},{}
+            local value
+            for part in body:gmatch("[^;]+") do
+                part=trim(part)
+                if #steps>=6 or #part>100 then return "Plan limit: six short steps." end
+                steps[#steps+1]=part
+            end
+            local ops={add="+",subtract="-",multiply="*",divide="/"}
+            for i,part in ipairs(steps) do
+                local expr=part
+                if i>1 then
+                    local op,operand=part:match("^(%a+)%s+(.+)$")
+                    if op and ops[op] then expr="("..string.format("%.15g",value)..")"..ops[op].."("..operand..")"
+                    else
+                        if not part:match("^ans%s*[%+%-%*/%^]") then return "Plan step "..i.." must use ans or an arithmetic continuation." end
+                        expr=part:gsub("^ans","("..string.format("%.15g",value)..")")
+                    end
+                end
+                local ok,result=pcall(evaluateExpression,expr,nil,{})
+                if not ok or type(result)~="number" or result~=result or math.abs(result)==math.huge then
+                    return "Plan stopped at step "..i.."; previous answer unchanged."
+                end
+                value=result
+                trace[#trace+1]="Step "..i..": "..formatNumber(value)
+            end
+            if value==nil then return "Plan needs at least one step." end
+            lastCalculationValue=value
+            lastCalculationExpression=steps[#steps]
+            lastProblemAnswer="Result: "..formatNumber(value)
+            lastReason=table.concat(trace,"\n")
+            return lastReason.."\n"..lastProblemAnswer
+        end
         local programName,script=trim(raw):match("^[Cc][Rr][Ee][Aa][Tt][Ee]%s+[Nn][Dd][Ll][Ee][Ss][Ss]%s+([%w_%-]+)%s*:%s*(.+)$")
         if programName then
             if #programName>32 or #script>511 then return "Program name or source is too long." end
@@ -185,7 +238,7 @@ do
             return baseRespond(raw)
         end
         if q=="help extra" then
-            return "New: create ndless NAME: set 5; add 2; show. create tns NAME; gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; reference physics; history gravity; save context; restore context; forget context."
+            return "New: help plan; current topic; explain that; create ndless NAME: set 5; add 2; show. create tns NAME; gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; reference physics; history gravity; save context; restore context; forget context."
         end
         local category=q:match("^reference%s+([a-z]+)$")
         if category then
