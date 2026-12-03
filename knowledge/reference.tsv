@@ -61,3 +61,50 @@ math	geometric sequence	A geometric sequence has a constant ratio between succes
 math	permutation	A permutation is an ordered arrangement.
 math	combination	A combination selects items without regard to order.
 math	correlation	Correlation measures association; it does not by itself establish causation.
+ndless	ndless	Ndless enables native applications on supported TI-Nspire hardware and OS versions. Install a matching release before running native programs.
+ndless	ndless sdk	The Ndless SDK provides ARM cross-compilation tools, headers, libraries, executable packaging tools and sample applications.
+ndless	ndless c	Use C with the Ndless SDK and include os.h or the relevant SDK headers. Define main, build an ARM executable and package it.
+ndless	ndless cpp	Use nspire-g++ for C++ source. Keep allocations and runtime overhead small on classic monochrome calculators.
+ndless	ndless compiler	nspire-gcc compiles C source for the calculator; nspire-g++ compiles C++ source. These normally run on a development computer.
+ndless	ndless linker	nspire-ld links object files into an ELF executable using the SDK's target libraries and linker configuration.
+ndless	ndless elf	An ELF file is an intermediate linked executable. Package it with genzehn and make-prg for normal Ndless distribution.
+ndless	ndless zehn	genzehn converts a linked ELF into Zehn format, including relocation and compatibility metadata.
+ndless	ndless make prg	make-prg wraps a Zehn executable with its loader. Name the resulting calculator program with the .tns extension.
+ndless	ndless build	Compile C with nspire-gcc, link with nspire-ld, convert with genzehn, wrap with make-prg, and transfer the resulting TNS.
+ndless	ndless makefile	A Makefile defines build dependencies and commands. Use separate compile, link and packaging rules plus a clean target.
+ndless	ndless optimization	Use -Os and measure performance. Limit allocations, reuse buffers, and avoid expensive work inside rendering loops.
+ndless	ndless arm	Use SDK-supported ARM code generation and do not assume newer CPU instructions are available on classic hardware.
+ndless	ndless entry point	A standalone native application typically starts in int main(void) or int main(int argc, char **argv) and returns an exit status.
+ndless	ndless hello world	Include os.h and libndls.h, then call show_msgbox with a title and message from main. Return 0 afterward.
+ndless	ndless message box	show_msgbox(title, message) displays a native dialog in SDK versions providing this API.
+ndless	ndless graphics	Use the matching SDK display API. For current SDKs, lcd_init and lcd_blit are preferable to hard-coded framebuffer addresses.
+ndless	ndless grayscale	Classic devices have a 320x240 monochrome LCD. Choose supported grayscale buffers and check the SDK display format before drawing.
+ndless	ndless lcd init	lcd_init selects a supported screen buffer format. Check its return value and use lcd_blit with the matching format.
+ndless	ndless lcd blit	lcd_blit transfers a software buffer using the specified SDK screen format. Verify classic hardware support.
+ndless	ndless keypad	Use isKeyPressed with SDK key constants; poll with a small delay and distinguish held keys from new key presses.
+ndless	ndless key wait	wait_key_pressed waits for a press; wait_no_key_pressed waits for keys to be released.
+ndless	ndless timing	Use msleep for millisecond delays in SDK versions providing it. Avoid assuming classic and CX timer hardware are identical.
+ndless	ndless game loop	Poll keys, update simulation, draw into a reusable buffer, present it, and regulate frame timing. Exit cleanly on Escape.
+ndless	ndless collision	For simple games, use axis-aligned rectangles and compare their boundaries. Keep collision checks local to nearby objects.
+ndless	ndless sprites	Store small grayscale sprite assets and draw only visible pixels. Clip all drawing to the screen bounds.
+ndless	ndless memory	Check malloc results, free unused memory, avoid large stack arrays and keep working buffers bounded.
+ndless	ndless file io	Use fopen, fread, fwrite and fclose with checked return values. Never assume enough free storage or a complete write.
+ndless	ndless documents	My Documents maps to /documents on Ndless. Use validated names and avoid overwriting files without permission.
+ndless	ndless save files	Write checked data with a versioned format. Validate lengths on load and use temporary files where supported.
+ndless	ndless lua extension	A .luax.tns module can expose native functions to Lua via nrequire, on supported Ndless installations.
+ndless	ndless lua register	Use luaL_register to register a native module's function table with the Lua state supplied by Ndless.
+ndless	ndless lua state	nl_lua_getstate obtains the Lua state when a native module is invoked as an extension. Check for a null pointer.
+ndless	ndless lua strings	Use luaL_checklstring for binary strings and lengths, and lua_pushlstring for binary results.
+ndless	ndless lua resident	A resident Lua extension must follow the SDK sample's lifetime rules; ordinary cleanup can invalidate registered C functions.
+ndless	ndless luna	Luna converts Lua scripts into ordinary TI-Nspire script documents. It does not compile C or create native ARM programs.
+ndless	ndless tns format	The .tns suffix is used for ordinary documents and native programs. Their internal formats are different.
+ndless	ndless debugging	Test on a host where possible, then an emulator and the intended physical calculator. Log failures and minimize test cases.
+ndless	ndless clickpad	Target the original classic monochrome model explicitly. Verify OS, SDK and loader compatibility instead of assuming CX support.
+ndless	ndless compatibility	An SDK build succeeding does not establish compatibility with a particular OS. Test with the matching Ndless release and hardware.
+ndless	ndless program generation	GPT-MONO currently fills a precompiled native instruction template; it cannot yet compile arbitrary C or C++ on the calculator.
+ndless	ndless program syntax	Use create ndless NAME: set 5; add 2; show. Supported instructions are set, add, sub, mul, div, print and show.
+ndless	ndless program template	MonoProgramTemplate.tns must be built and installed in My Documents. GPT-MONO patches its reserved instruction slot.
+ndless	ndless extension install	Install the compatible monodocs.luax.tns extension where nrequire can find it. Native creation needs working Ndless.
+ndless	ndless stack safety	Keep recursion and local arrays bounded; stack overflow on a native calculator program can cause a reset.
+ndless	ndless integer safety	Check numeric bounds, division by zero, array indexes and multiplication overflow before performing operations.
+ndless	ndless build testing	Compile with warnings enabled, use host sanitizers for portable logic, and test the native binary separately on the calculator.

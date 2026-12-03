@@ -240,7 +240,8 @@ do
         if q=="help extra" then
             return "New: help plan; current topic; explain that; create ndless NAME: set 5; add 2; show. create tns NAME; gcd 48 18; lcm 12 18; prime 97; factor 84; ans*2; multiply 4; lookup gravity; define atom; topics 2; reference physics; history gravity; save context; restore context; forget context."
         end
-        local category=q:match("^reference%s+([a-z]+)$")
+        local category,pageText=q:match("^reference%s+([a-z]+)%s+(%d+)$")
+        category=category or q:match("^reference%s+([a-z]+)$")
         if category then
             local keys={}
             for _,shard in pairs(referenceShards) do
@@ -250,9 +251,12 @@ do
             end
             table.sort(keys)
             local result={}
-            for i=1,math.min(#keys,8) do result[i]=keys[i] end
-            if #result==0 then return "Unknown reference category." end
-            return category..": "..table.concat(result,", ")..(#keys>8 and " (first 8)" or "")
+            if #keys==0 then return "Unknown reference category." end
+            local pages=math.ceil(#keys/8)
+            local page=tonumber(pageText) or 1
+            if page<1 or page>pages then return "Reference pages: 1-"..pages end
+            for i=(page-1)*8+1,math.min(#keys,page*8) do result[#result+1]=keys[i] end
+            return category..": "..table.concat(result,", ").." (page "..page.."/"..pages..")"
         end
         if q=="topics" or q:match("^topics%s+%d+$") then
             local keys={}
@@ -268,6 +272,18 @@ do
         local topic=q:match("^lookup%s+(.+)$")
         if topic then return lookup(topic,true) or "Topic not indexed. Type topics." end
         local question=normalized(q)
+        local ndlessIntent={
+            ["how do i create an ndless app"]="ndless build",
+            ["how to create an ndless app"]="ndless build",
+            ["how to make an ndless program"]="ndless build",
+            ["how do i compile ndless code"]="ndless compiler",
+            ["how to draw graphics in ndless"]="ndless graphics",
+            ["how to read keys in ndless"]="ndless keypad"
+        }
+        if ndlessIntent[question] then return lookup(ndlessIntent[question],false) end
+        if question=="ndless tutorial" then
+            return "1. Install a matching Ndless release and SDK.\n2. Write main in C or C++.\n3. Compile and link for ARM.\n4. Package with genzehn and make-prg.\n5. Transfer the TNS and test on Clickpad."
+        end
         local term=question:match("^what is%s+(.+)$") or question:match("^define%s+(.+)$") or question:match("^explain%s+(.+)$")
         if term then
             local answer=lookup(term,false) or lookup(term:gsub("^the%s+",""),false) or lookup(term:gsub("^an?%s+",""),false)
