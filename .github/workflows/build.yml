@@ -78,11 +78,39 @@ jobs:
           luac5.1 -p preview/GPT-MONO-2.7.lua preview/test.lua
           lua5.1 preview/test.lua
 
-      - name: Upload source-only preview
+      - name: Build Luna converter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install --yes --no-install-recommends zlib1g-dev build-essential
+          git clone https://github.com/ndless-nspire/Luna.git "$RUNNER_TEMP/luna"
+          git -C "$RUNNER_TEMP/luna" checkout --detach a9924a9a968954eba9adcc161a58ac607f97ce8c
+          make -C "$RUNNER_TEMP/luna"
+
+      - name: Generate and validate preview TNS
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/luna/luna" preview/GPT-MONO-2.7.lua preview/GPT-MONO-2.7.tns
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("preview/GPT-MONO-2.7.tns").read_bytes()
+          assert 64 <= len(data) <= 512 * 1024, "Unexpected preview size"
+          assert data.startswith((b"*TIMLP", b"PK\x03\x04")), "Invalid TNS signature"
+          assert b"TIPD" in data[-64:] or b"PK\x05\x06" in data[-64:], "Missing end marker"
+          print("Preview TNS size:", len(data), "bytes")
+          PY
+          cd preview
+          sha256sum GPT-MONO-2.7.lua GPT-MONO-2.7.tns > SHA256SUMS.txt
+
+      - name: Upload calculator preview
         uses: actions/upload-artifact@v7
         with:
-          name: GPT-MONO-2.7-source-preview
-          path: preview/GPT-MONO-2.7.lua
+          name: GPT-MONO-2.7-calculator-preview
+          path: |
+            preview/GPT-MONO-2.7.lua
+            preview/GPT-MONO-2.7.tns
+            preview/SHA256SUMS.txt
           if-no-files-found: error
 
       - name: Validate TI-Nspire document containers
