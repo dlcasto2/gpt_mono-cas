@@ -53,6 +53,11 @@ nrequire=function(name) assert(name=='monodocs') end
 monodocs={create=function(name, bytes)
     assert(name=='Notes')
     assert(#bytes>=64)
+    assert(bytes:sub(1,6)=='*TIMLP' or bytes:sub(1,4)=='PK\3\4')
+    local file=assert(io.open('preview/note-template.tns','rb'))
+    local expected=file:read('*a')
+    file:close()
+    assert(bytes==expected,'embedded template differs from generated TNS')
     return true
 end}
 has(send('create tns Notes.tns'), 'Created My Documents/Notes.tns', 'mock native export')
@@ -64,9 +69,10 @@ has(send('create ndless Demo: div 0'), 'Invalid integer operand', 'native zero d
 has(send('create ndless Demo: execute anything'), 'Unknown instruction', 'native instruction validation')
 nrequire=function(name) assert(name=='monodocs') end
 monodocs={create_program=function(name,script)
-    assert(name=='Demo' and script=='set 5; add 2; show')
+    assert(name=='Demo' and (script=='set 5; add 2; show' or script=='set 0000000005 ; add 2 ; show'))
     return true
 end}
 has(send('create ndless Demo: set 5; add 2; show'), 'Created native program My Documents/Demo.tns', 'native generation mock')
+has(send('create ndless Demo: set 0000000005 ; add 2 ; show'), 'Created native program My Documents/Demo.tns', 'spaced and zero-padded operands')
 nrequire=nil
 monodocs=nil
