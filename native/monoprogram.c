@@ -18,7 +18,8 @@ static int run(const char *script) {
     for(line=buf; line && *line; line=next) {
         next=strchr(line,';'); if(next) *next++=0;
         while(*line==' ') line++;
-        if(++steps>32) return 0;
+        { size_t l=strlen(line); while(l && line[l-1]==' ') line[--l]=0; }
+        if(!*line || ++steps>32) return 0;
         arg=strchr(line,' '); if(arg) { *arg++=0; while(*arg==' ') arg++; }
         if(strcmp(line,"show")==0 && !arg) {
             int n=snprintf(output+used,sizeof(output)-used,"%ld\n",value);
@@ -30,9 +31,17 @@ static int run(const char *script) {
             if(n<0 || (size_t)n>=sizeof(output)-used) return 0;
             used+=(size_t)n; continue;
         }
-        if(!arg || strlen(arg)>8) return 0;
-        operand=strtol(arg,&end,10);
-        if(end==arg || *end || operand < -1000000 || operand > 1000000) return 0;
+        if(!arg || !*arg) return 0;
+        /* Skip redundant leading zeroes while retaining sign and value. */
+        { char *digits=arg; int negative=0;
+          if(*digits=='+' || *digits=='-') { negative=(*digits=='-'); digits++; }
+          while(digits[0]=='0' && digits[1]>='0' && digits[1]<='9') digits++;
+          if(strlen(digits)>7 || !*digits) return 0;
+          for(end=digits; *end; end++) if(*end<'0' || *end>'9') return 0;
+          operand=strtol(digits,&end,10);
+          if(negative) operand=-operand;
+        }
+        if(operand < -1000000 || operand > 1000000) return 0;
         if(strcmp(line,"set")==0) value=operand;
         else if(strcmp(line,"add")==0) value+=operand;
         else if(strcmp(line,"sub")==0) value-=operand;
