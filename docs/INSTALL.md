@@ -36,3 +36,17 @@ Open a TI-Nspire document, choose Insert → Script Editor → Insert Script, pa
 ## Current limitation
 
 The project is offline and deterministic. It is not the full ChatGPT model and has no built-in web access or remote model connection. Physical Clickpad testing is still required.
+
+## Expanded preview and optional knowledge pack
+
+From the successful GPT-MONO Build workflow, download GPT-MONO-2.7-calculator-preview. For the optional external dictionary, also download GPT-MONO-native-tools from a successful native workflow.
+
+- Transfer GPT-MONO-2.7.tns to My Documents and open it normally.
+- With working, OS-compatible Ndless, install monodocs.luax.tns where nrequire can load it.
+- Transfer MonoKnowledge.tns to the root of My Documents. It is a raw sorted database with a TNS suffix for transfer, not an application to open.
+- Keep WORDNET-LICENSE.txt on the host with the distribution. The pack contains selected WordNet definitions and original curated reference entries.
+- To create standalone native programs, also transfer MonoProgramTemplate.tns to My Documents.
+
+The database contains 24,576 fixed-size records (6 MiB), selected from WordNet and curated references. Lookup uses a 256-byte record buffer and binary search. Try lookup computer, define language, or lookup ndless build. Built-in references work without the optional pack. The dictionary selects one short gloss per key, not all word senses and not a language model.
+
+The native workflow cross-compiles against a checksum-pinned SDK; this does not establish compatibility with classic OS 3.9.0.463. Test on the intended device before relying on it. If a native workflow fails, the core preview remains independently usable.
