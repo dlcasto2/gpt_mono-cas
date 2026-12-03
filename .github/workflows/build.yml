@@ -46,6 +46,11 @@ jobs:
             cat "${parts[@]}" | base64 --decode | gzip --decompress --stdout > GPT-MONO-2.6.lua
             echo "Restored GPT-MONO-2.6.lua from the committed compressed source parts."
           fi
+          tns_parts=( assets/source/GPT-MONO-2.6.tns.gz.b64.part0 assets/source/GPT-MONO-2.6.tns.gz.b64.part1 )
+          if [[ -f "${tns_parts[0]}" && -f "${tns_parts[1]}" ]]; then
+            cat "${tns_parts[@]}" | base64 --decode | gzip --decompress --stdout > GPT-MONO-2.6.tns
+            echo "Restored GPT-MONO-2.6.tns from the committed compressed document parts."
+          fi
       - name: Detect application source
         id: detect
         shell: bash
