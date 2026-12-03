@@ -236,3 +236,36 @@ jobs:
             echo "- Build package: uploaded as a workflow artifact"
             echo "- Physical Clickpad validation: not performed by CI"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  all-in-one:
+    needs: build
+    runs-on: ubuntu-latest
+    container: debian:13
+    steps:
+      - name: Install build prerequisites
+        run: |
+          apt-get update
+          apt-get install -y ca-certificates curl git make python3 gcc
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: GPT-MONO-2.7-calculator-preview
+          path: preview
+      - name: Install checksum-pinned Ndless SDK
+        run: |
+          curl --fail --location --retry 3 https://github.com/ndless-nspire/Ndless/releases/download/nightly/ndless-sdk_0.615.42304248532.1_amd64.deb -o /tmp/ndless-sdk.deb
+          echo 'd45c628ceccf0bd0a878c019604891caad840d33ab9ac2fb0f5dad5e73948c13  /tmp/ndless-sdk.deb' | sha256sum -c -
+          apt-get install -y /tmp/ndless-sdk.deb
+      - name: Build native tools and installer
+        run: |
+          make -C native all MonoInstallerLoader.tns
+          python3 scripts/bundle_installer.py native/MonoInstallerLoader.tns preview/GPT-MONO-2.7.tns native/monodocs.luax.tns native/MonoProgramTemplate.tns preview/MonoKnowledge.tns preview/WORDNET-LICENSE.txt preview/GPT-MONO-All-in-One.tns
+      - name: Test installer payload extraction on host
+        run: python3 tests/test_installer.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GPT-MONO-All-in-One
+          path: |
+            preview/GPT-MONO-All-in-One.tns
+            preview/WORDNET-LICENSE.txt
+          if-no-files-found: error
