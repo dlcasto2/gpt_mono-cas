@@ -50,3 +50,10 @@ From the successful GPT-MONO Build workflow, download GPT-MONO-2.7-calculator-pr
 The database contains 24,576 fixed-size records (6 MiB), selected from WordNet and curated references. Lookup uses a 256-byte record buffer and binary search. Try lookup computer, define language, or lookup ndless build. Built-in references work without the optional pack. The dictionary selects one short gloss per key, not all word senses and not a language model.
 
 The native workflow cross-compiles against a checksum-pinned SDK; this does not establish compatibility with classic OS 3.9.0.463. Test on the intended device before relying on it. If a native workflow fails, the core preview remains independently usable.
+
+
+## Single-file installer
+
+When the all-in-one build succeeds, transfer only GPT-MONO-All-in-One.tns to the root of My Documents with that exact filename. Open it using a working compatible Ndless installation. It installs the assistant, native extension, native program template and database. It refuses to overwrite existing files; move or back them up first. Once installation succeeds, open GPT-MONO-2.7.tns and delete the installer manually to reclaim storage. The installer stores dictionary records compactly and expands them using bounded buffers. WordNet notices are included in the installer payload and the accompanying host artifact.
+
+This is one transfer file, not one runtime file. The installed assistant uses separate files for low-RAM lookup. The installer requires working Ndless and needs free space for both itself and the expanded files during installation. Physical classic compatibility, including whether the loader accepts appended payloads on the target OS, remains unverified.
