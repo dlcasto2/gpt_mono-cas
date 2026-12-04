@@ -57,3 +57,10 @@ The native workflow cross-compiles against a checksum-pinned SDK; this does not 
 When the all-in-one build succeeds, transfer only GPT-MONO-All-in-One.tns to the root of My Documents with that exact filename. Open it using a working compatible Ndless installation. It installs the assistant, native extension, native program template and database. It refuses to overwrite existing files; move or back them up first. Once installation succeeds, open GPT-MONO-2.7.tns and delete the installer manually to reclaim storage. The installer stores dictionary records compactly and expands them using bounded buffers. WordNet notices are included in the installer payload and the accompanying host artifact.
 
 This is one transfer file, not one runtime file. The installed assistant uses separate files for low-RAM lookup. The installer requires working Ndless and needs free space for both itself and the expanded files during installation. Physical classic compatibility, including whether the loader accepts appended payloads on the target OS, remains unverified.
+
+
+## Contextual native app projects
+
+Use HELP APP. Start with new app NAME, enter app code set 5; add 3; mul 2; show, then make it faster, show me the code, or what will it output. Use build it or build app as NAME to export a native TNS through monodocs. Existing files are not overwritten. Use save app and save the TI document, then restore app to resume. Forget app clears the draft. One draft and one undo snapshot are held in memory. Starting another project replaces the active draft.
+
+The optimizer simulates bounded integer instructions and folds constant operations while preserving displayed output and the final accumulator. It does not rewrite arbitrary C, Lua, or installed TNS binaries. The size/speed/memory profiles provide targeted advice; they use the same safe instruction-folding pass and do not reduce the fixed native executable template size.
