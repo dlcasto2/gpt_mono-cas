@@ -116,6 +116,25 @@ jobs:
           cd preview
           sha256sum GPT-MONO-2.7.lua GPT-MONO-2.7.tns > SHA256SUMS.txt
 
+      - name: Build offline WordNet knowledge database
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install --yes --no-install-recommends wordnet-base
+          python3 scripts/import_wordnet.py --wordnet /usr/share/wordnet --curated knowledge/reference.tsv --output preview/MonoKnowledge.tns
+          cp /usr/share/doc/wordnet-base/copyright preview/WORDNET-LICENSE.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("preview/MonoKnowledge.tns").read_bytes()
+          assert len(data) == 24576 * 256
+          keys = [data[i:i+80].split(b"\x00",1)[0] for i in range(0,len(data),256)]
+          assert keys == sorted(set(keys))
+          for key in (b"ndless build", b"computer", b"language"):
+              assert key in keys, key
+          PY
+          cd preview
+          sha256sum MonoKnowledge.tns WORDNET-LICENSE.txt >> SHA256SUMS.txt
+
       - name: Upload calculator preview
         uses: actions/upload-artifact@v7
         with:
@@ -124,6 +143,8 @@ jobs:
             preview/GPT-MONO-2.7.lua
             preview/GPT-MONO-2.7.tns
             preview/SHA256SUMS.txt
+            preview/MonoKnowledge.tns
+            preview/WORDNET-LICENSE.txt
           if-no-files-found: error
 
       - name: Validate TI-Nspire document containers
@@ -215,3 +236,54 @@ jobs:
             echo "- Build package: uploaded as a workflow artifact"
             echo "- Physical Clickpad validation: not performed by CI"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  all-in-one:
+    needs: build
+    runs-on: ubuntu-latest
+    container: debian:13
+    steps:
+      - name: Install build prerequisites
+        run: |
+          apt-get update
+          apt-get install -y ca-certificates curl git make python3 gcc
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: GPT-MONO-2.7-calculator-preview
+          path: preview
+      - name: Install checksum-pinned Ndless SDK
+        run: |
+          curl --fail --location --retry 3 https://github.com/ndless-nspire/Ndless/releases/download/nightly/ndless-sdk_0.615.42304248532.1_amd64.deb -o /tmp/ndless-sdk.deb
+          echo 'd45c628ceccf0bd0a878c019604891caad840d33ab9ac2fb0f5dad5e73948c13  /tmp/ndless-sdk.deb' | sha256sum -c -
+          apt-get install -y /tmp/ndless-sdk.deb
+      - name: Build native tools and installer
+        run: |
+          make -C native all MonoInstallerLoader.tns
+          python3 scripts/bundle_installer.py native/MonoInstallerLoader.tns preview/GPT-MONO-2.7.tns native/monodocs.luax.tns native/MonoProgramTemplate.tns preview/MonoKnowledge.tns preview/WORDNET-LICENSE.txt preview/GPT-MONO-All-in-One.tns
+      - name: Test installer payload extraction on host
+        run: python3 tests/test_installer.py
+      - name: Build optimized C and C++ example apps
+        run: |
+          mkdir -p preview/compiler-test
+          printf '#include <os.h>\nint main(void) { volatile int n=0; for(int i=0;i<100;i++) n+=i; return n==4950?0:1; }\n' > preview/compiler-test/demo.c
+          printf '#include <os.h>\nint main() { volatile int n=0; for(int i=0;i<100;i++) n+=i; return n==4950?0:1; }\n' > preview/compiler-test/demo.cpp
+          python3 scripts/optimize_ndless.py preview/compiler-test/demo.c --profile size --compare --output preview/compiler-test/C-demo.tns > preview/compiler-test/C-report.json
+          python3 scripts/optimize_ndless.py preview/compiler-test/demo.cpp --profile speed --compare --output preview/compiler-test/CPP-demo.tns > preview/compiler-test/CPP-report.json
+          test -s preview/compiler-test/C-demo.tns
+          test -s preview/compiler-test/CPP-demo.tns
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GPT-MONO-C-Cpp-optimizer
+          path: |
+            scripts/optimize_ndless.py
+            preview/compiler-test/*-demo.tns
+            preview/compiler-test/*-report.json
+            docs/CPP-OPTIMIZER.md
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GPT-MONO-All-in-One
+          path: |
+            preview/GPT-MONO-All-in-One.tns
+            preview/WORDNET-LICENSE.txt
+          if-no-files-found: error

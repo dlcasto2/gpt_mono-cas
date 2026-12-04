@@ -95,3 +95,68 @@ has(send('how to create an ndless app'), 'genzehn', 'natural language SDK routin
 has(send('ndless tutorial'), 'Install a matching Ndless', 'Ndless tutorial')
 has(send('reference ndless 2'), 'page 2/6', 'Ndless reference pagination')
 has(send('lookup ndless luna'), 'does not compile C', 'native vs Lua formats')
+
+has(send('new app Demo'), 'App project Demo started', 'project start')
+has(send('app code set 5; add 3; mul 2; show'), '4 instructions', 'project source')
+has(send('preview app'), 'Preview: 16', 'project preview')
+has(send('optimize for speed'), '4 -> 2 instructions', 'constant folding')
+has(send('show app'), 'set 16; show', 'optimized code')
+has(send('preview app'), 'Preview: 16', 'preserved output')
+has(send('append div 0'), 'App unchanged', 'invalid edit atomic')
+has(send('undo optimization'), 'Previous draft restored', 'undo')
+has(send('show app'), 'set 5; add 3; mul 2; show', 'undo source')
+has(send('optimize it'), '4 -> 2 instructions', 'contextual optimization')
+has(send('save app'), 'App draft saved', 'save project')
+loadApp()
+has(send('restore app'), 'App restored: Demo', 'restore project')
+has(send('show app'), 'set 16; show', 'restore optimized code')
+nrequire=function(name) assert(name=='monodocs') end
+monodocs={create_program=function(name,code)
+    assert(name=='Demo2' and code=='set 16; show')
+    return true
+end}
+has(send('build app as Demo2'), 'Created native program My Documents/Demo2.tns', 'export draft')
+nrequire=nil
+monodocs=nil
+has(send('app code set -7; div 2; show'), 'App updated', 'negative division')
+has(send('preview app'), 'Preview: -3', 'native truncation')
+has(send('optimize it'), '3 -> 2 instructions', 'negative division folding')
+has(send('show app'), 'set -3; show', 'folded negative division')
+has(send('app code set 1000000; mul 2; show'), 'App unchanged', 'intermediate range')
+has(send('app code set 1; show; add 1; show'), 'App updated', 'multiple observations')
+has(send('optimize it'), 'Output preserved', 'multiple outputs')
+has(send('preview app'), 'Preview: 1', 'first preserved output')
+has(send('preview app'), '2', 'second preserved output')
+has(send('forget app'), 'App draft erased', 'erase project')
+loadApp()
+has(send('restore app'), 'No valid saved app draft', 'erasure persisted')
+print('Contextual native app project tests passed.')
+
+has(send('new app Mini'), 'App project Mini started', 'second project')
+has(send('app code set 3; mul 4; show'), 'App updated', 'new source')
+has(send('make it faster'), '3 -> 2 instructions', 'natural speed request')
+has(send('show me the code'), 'set 12; show', 'natural source followup')
+has(send('what will it output?'), 'Preview: 12', 'natural preview')
+has(send('reduce its memory usage'), 'size unchanged.', 'honest resource claim')
+has(send('how can i optimize it?'), 'fixed buffers', 'profile-specific advice')
+
+nrequire=function(name) assert(name=='monodocs') end
+monodocs={
+    read_source=function(name,lang)
+        assert(name=='Demo' and lang=='cpp')
+        return 'int main(){ for(int i=0;i<5;i++) {} return 0; }'
+    end,
+    write_recipe=function(name,data)
+        assert(name=='Demo-build')
+        assert(data:find('language=cpp',1,true) and data:find('profile=size',1,true))
+        assert(#data>=64 and data:sub(1,14)=='MONO-CBUILD-1\n')
+        return true
+    end
+}
+has(send('open cpp Demo'), 'Opened Demo.cpp', 'C++ import')
+has(send('review source'), 'Measure hot loops', 'C++ review')
+has(send('make it smaller'), 'Selected -Os', 'C++ optimization profile')
+has(send('export build'), 'Exported Demo-build.tns', 'C++ recipe export')
+has(send('close source'), 'project closed', 'close C++ context')
+nrequire=nil
+monodocs=nil
