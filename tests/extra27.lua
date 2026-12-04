@@ -139,3 +139,24 @@ has(send('show me the code'), 'set 12; show', 'natural source followup')
 has(send('what will it output?'), 'Preview: 12', 'natural preview')
 has(send('reduce its memory usage'), 'size unchanged.', 'honest resource claim')
 has(send('how can i optimize it?'), 'fixed buffers', 'profile-specific advice')
+
+nrequire=function(name) assert(name=='monodocs') end
+monodocs={
+    read_source=function(name,lang)
+        assert(name=='Demo' and lang=='cpp')
+        return 'int main(){ for(int i=0;i<5;i++) {} return 0; }'
+    end,
+    write_recipe=function(name,data)
+        assert(name=='Demo-build')
+        assert(data:find('language=cpp',1,true) and data:find('profile=size',1,true))
+        assert(#data>=64 and data:sub(1,14)=='MONO-CBUILD-1\n')
+        return true
+    end
+}
+has(send('open cpp Demo'), 'Opened Demo.cpp', 'C++ import')
+has(send('review source'), 'Measure hot loops', 'C++ review')
+has(send('make it smaller'), 'Selected -Os', 'C++ optimization profile')
+has(send('export build'), 'Exported Demo-build.tns', 'C++ recipe export')
+has(send('close source'), 'project closed', 'close C++ context')
+nrequire=nil
+monodocs=nil
