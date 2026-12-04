@@ -265,8 +265,8 @@ jobs:
       - name: Build optimized C and C++ example apps
         run: |
           mkdir -p preview/compiler-test
-          printf '#include <os.h>\\nint main(void) { volatile int n=0; for(int i=0;i<100;i++) n+=i; return n==4950?0:1; }\\n' > preview/compiler-test/demo.c
-          printf '#include <os.h>\\nint main() { volatile int n=0; for(int i=0;i<100;i++) n+=i; return n==4950?0:1; }\\n' > preview/compiler-test/demo.cpp
+          printf '#include <os.h>\nint main(void) { volatile int n=0; for(int i=0;i<100;i++) n+=i; return n==4950?0:1; }\n' > preview/compiler-test/demo.c
+          printf '#include <os.h>\nint main() { volatile int n=0; for(int i=0;i<100;i++) n+=i; return n==4950?0:1; }\n' > preview/compiler-test/demo.cpp
           python3 scripts/optimize_ndless.py preview/compiler-test/demo.c --profile size --compare --output preview/compiler-test/C-demo.tns > preview/compiler-test/C-report.json
           python3 scripts/optimize_ndless.py preview/compiler-test/demo.cpp --profile speed --compare --output preview/compiler-test/CPP-demo.tns > preview/compiler-test/CPP-report.json
           test -s preview/compiler-test/C-demo.tns
