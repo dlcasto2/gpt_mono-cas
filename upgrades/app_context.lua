@@ -44,6 +44,7 @@ do
                     value=value/n
                     value=value<0 and math.ceil(value) or math.floor(value)
                 end
+                if value==0 then value=0 end
                 if math.abs(value)>1000000 then return nil,"Intermediate value exceeds native limit." end
                 steps[#steps+1]=op.." "..string.format("%.0f",n)
             else return nil,"Unknown instruction. Use set, add, sub, mul, div, print, show." end
@@ -132,7 +133,9 @@ do
             local candidate=replacement or (source.."; "..append)
             local a,err=analyze(candidate)
             if not a then return "App unchanged: "..err end
-            undo,source=source,table.concat(a.steps,"; ")
+            local canonical=table.concat(a.steps,"; ")
+            if #canonical>511 then canonical=candidate end
+            undo,source=source,canonical
             return "App updated: "..summarize()
         end
         if q=="app status" then return summarize() end
