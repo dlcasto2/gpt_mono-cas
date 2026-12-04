@@ -67,7 +67,7 @@ do
         if q=="export build" or q=="build it" then
             local ext=extension()
             if not ext or type(ext.write_recipe)~="function" then return "Recipe export needs updated monodocs." end
-            local recipe="MONO-CBUILD-1\nname="..name.."\nlanguage="..lang.."\nprofile="..profile.."\ntarget=classic\n"
+            local recipe="MONO-CBUILD-1\nname="..name.."\nlanguage="..lang.."\nprofile="..profile.."\ntarget=classic\nformat=source\n"
             local ok,result,err=pcall(ext.write_recipe,name.."-build",recipe)
             if not ok or not result then return "Recipe export failed: "..(type(err)=="string" and err or "native error") end
             return "Exported "..name.."-build.tns. Use the host SDK builder; no binary compiled yet."
