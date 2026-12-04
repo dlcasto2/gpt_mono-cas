@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 FLAGS = {"size": "-Os", "speed": "-O2", "memory": "-Os", "balanced": "-O2"}
@@ -29,7 +30,7 @@ def recipe(path):
     return fields
 
 def run(*args):
-    subprocess.run(list(map(str, args)), check=True)
+    subprocess.run(list(map(str, args)), check=True, stdout=sys.stderr)
 
 def compile_app(sources, includes, profile, output, name, default_language=None):
     flag = "-O0" if profile == "baseline" else FLAGS[profile]
