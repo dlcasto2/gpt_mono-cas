@@ -36,6 +36,7 @@ def compile_app(sources, includes, profile, output, name, default_language=None)
     with tempfile.TemporaryDirectory(prefix="mono-build-") as tmp:
         work = Path(tmp)
         objs = []
+        uses_cpp = False
         for i, src in enumerate(sources):
             src = src.resolve(strict=True)
             suffix = src.name.removesuffix(".tns")
@@ -44,6 +45,7 @@ def compile_app(sources, includes, profile, output, name, default_language=None)
             if language not in {"c", "cpp"}:
                 raise ValueError("Unsupported source: " + str(src))
             obj = work / f"{i}.o"
+            uses_cpp = uses_cpp or language == "cpp"
             compiler = "nspire-gcc" if language == "c" else "nspire-g++"
             args = [compiler, "-x", "c" if language == "c" else "c++",
                     "-marm", flag, "-Wall", "-Wextra", "-fstack-usage",
@@ -53,7 +55,7 @@ def compile_app(sources, includes, profile, output, name, default_language=None)
             run(*args, "-c", src, "-o", obj)
             objs.append(obj)
         elf, zehn, tns = work / "app.elf", work / "app.zehn", work / "app.tns"
-        run("nspire-ld", *objs, "-Wl,--gc-sections", "-o", elf)
+        run("nspire-g++" if uses_cpp else "nspire-ld", *objs, "-Wl,--gc-sections", "-o", elf)
         run("genzehn", "--input", elf, "--output", zehn, "--name", name,
             "--240x320-support", "true")
         run("make-prg", zehn, tns)
