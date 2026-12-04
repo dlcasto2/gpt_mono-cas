@@ -92,6 +92,19 @@ do
     respond=function(raw)
         local input=trim(raw)
         local q=input:lower():gsub("[?!]+$","")
+        local phrases={
+            ["make it faster"]="optimize for speed",
+            ["make it smaller"]="optimize for size",
+            ["reduce its memory usage"]="optimize for memory",
+            ["what are we working on"]="app status",
+            ["show me the code"]="show app",
+            ["what will it output"]="preview app",
+            ["save this project"]="save app",
+            ["continue my project"]="restore app",
+            ["create the tns"]="build it",
+            ["undo that"]="undo optimization"
+        }
+        if project or q=="continue my project" then q=phrases[q] or q end
         if q=="help app" then
             return "new app NAME; app code SCRIPT; append instruction; optimize it; show app; preview app; undo optimization; build it; build app as NAME; save app; restore app; forget app."
         end
@@ -149,6 +162,13 @@ do
             return "Preview: "..(#out>0 and table.concat(out,"\n") or "Program completed.")
         end
         if q=="how can i optimize it" then
+            if profile=="memory" then
+                return "Reuse fixed buffers; avoid large stack arrays and unnecessary allocation. This draft uses a fixed native runner; folding instructions cannot shrink its buffers."
+            elseif profile=="size" then
+                return "Compile C with -Os and remove unused assets. Folding this draft shortens its instruction text, but its fixed-size native template remains the same size."
+            elseif profile=="speed" then
+                return "Fold constant arithmetic and remove redundant writes. For larger native apps, measure hot loops and avoid repeated rendering work."
+            end
             return "Fold constant arithmetic, remove redundant accumulator writes, reuse buffers and keep output bounded. Use optimize it to rewrite this draft."
         end
         if mode or q=="optimize it" or q=="optimize app" then
